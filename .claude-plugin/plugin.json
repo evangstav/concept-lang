@@ -1,9 +1,10 @@
 {
   "name": "concept-lang",
   "version": "0.3.1",
-  "description": "Daniel Jackson-style concept design toolkit — build, review, scaffold, and explore concept specs via MCP",
+  "description": "Daniel Jackson-style concept design toolkit: build, review, scaffold, and explore concept specs via MCP",
   "author": {
-    "name": "evangstav"
+    "name": "Evangelos Stavropoulos",
+    "url": "https://github.com/evangstav"
   },
   "repository": "https://github.com/evangstav/concept-lang",
   "license": "MIT",

@@ -5,7 +5,7 @@
     "url": "https://github.com/evangstav"
   },
   "metadata": {
-    "description": "Daniel Jackson-style concept design plugins for Claude Code"
+    "description": "Daniel Jackson-style concept design plugin for Claude Code"
   },
   "plugins": [
     {
