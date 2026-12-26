@@ -3,13 +3,14 @@ Generate a self-contained interactive HTML concept explorer (v2 — new AST).
 
 Produces a single HTML file with embedded CSS and JavaScript that renders:
 - A clickable concept graph: nodes are concepts, edges are syncs
-- State machine diagram for selected concept (via v1 diagrams, temporarily)
+- State machine diagram for selected concept
 - Entity/state detail panel
 - Action browser (multi-case)
-- Per-sync flow diagram (when → where → then)
+- Syncs that mention the selected concept (when, where, then)
 
 Uses D3.js for force-directed graph layout and Mermaid for diagram rendering.
-All workspace data is embedded as JSON so the page works offline.
+All workspace data is embedded as JSON. D3 and Mermaid are loaded from a CDN,
+so the page needs a network connection to render.
 """
 
 from __future__ import annotations
@@ -558,6 +559,48 @@ mermaid.initialize({
   }
 });
 
+// --- Helpers ---
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Names of the syncs that mention a concept in any clause.
+function syncsFor(name) {
+  return Object.keys(SYNC_DATA).sort().filter(n => {
+    const s = SYNC_DATA[n];
+    return [...s.when, ...(s.where ? s.where.queries : []), ...s.then]
+      .some(p => p.concept === name);
+  });
+}
+
+// Patterns that run when `key` ("Concept.action") triggers a sync.
+function triggeredBy(key) {
+  return (SYNC_INDEX[key] || [])
+    .filter(e => e.role === 'when')
+    .flatMap(e => SYNC_DATA[e.sync].then.map(p => ({ sync: e.sync, concept: p.concept, action: p.action })));
+}
+
+function formatSignature(c) {
+  const fields = xs => xs.map(x => `${x.name}: ${x.type_expr}`).join(' ; ');
+  return esc(`[ ${fields(c.inputs)} ] => [ ${fields(c.outputs)} ]`);
+}
+
+function formatPattern(p) {
+  const fields = xs => xs.map(x => `${x.name}: ${x.value}`).join(' ; ');
+  const link = CONCEPTS[p.concept]
+    ? `<span class="concept-link" onclick="selectConcept('${p.concept}')">${p.concept}</span>`
+    : p.concept;
+  return `${link}/${p.action}${esc(`: [ ${fields(p.input_pattern)} ] => [ ${fields(p.output_pattern)} ]`)}`;
+}
+
+function formatWhere(w) {
+  return [
+    ...w.queries.map(q => `${q.is_optional ? 'optional ' : ''}${q.concept}: { ` +
+      q.triples.map(x => `${x.subject} ${x.predicate}: ${x.object}`).join(' ; ') + ' }'),
+    ...w.binds.map(b => `bind (${b.expression} as ${b.variable})`),
+  ].map(esc).join('<br>&nbsp;&nbsp;');
+}
+
 // --- Sidebar ---
 function renderSidebar() {
   const list = document.getElementById('concept-list');
@@ -567,6 +610,7 @@ function renderSidebar() {
 
   list.innerHTML = names.map(name => {
     const c = CONCEPTS[name];
+    const syncCount = syncsFor(name).length;
     return `
       <div class="concept-item ${selectedConcept === name ? 'active' : ''}"
            onclick="selectConcept('${name}')">
@@ -575,7 +619,7 @@ function renderSidebar() {
         <div class="badges">
           <span class="badge">${c.actions.length} actions</span>
           <span class="badge">${c.state.length} state</span>
-          ${c.sync.length ? `<span class="badge">${c.sync.length} sync</span>` : ''}
+          ${syncCount ? `<span class="badge">${syncCount} sync</span>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -625,58 +669,58 @@ function renderDetail(name) {
         <div class="action-item ${isHighlighted ? 'highlighted' : ''}"
              onclick="highlightAction('${key}')">
           <div>
-            <strong>${a.name}</strong><span class="action-params">(${a.params.join(', ')})</span>
+            <strong>${a.name}</strong>
             ${hasSyncs ? ` <span class="badge" style="background:rgba(188,140,255,0.2);color:var(--purple);">${syncs.length} sync</span>` : ''}
           </div>
-          ${a.pre ? `<div class="action-clauses">pre: ${a.pre.clauses.join(', ')}</div>` : ''}
-          ${a.post ? `<div class="action-clauses">post: ${a.post.clauses.join(', ')}</div>` : ''}
+          ${a.cases.map(k => `
+            <div class="action-params">${formatSignature(k)}</div>
+            ${k.effects.map(e => `<div class="action-clauses">${esc(e)}</div>`).join('')}`).join('')}
         </div>`;
     }).join('')}
   </div>`;
 
-  // Sync (this concept reacts to)
-  if (c.sync.length) {
+  // Syncs that mention this concept
+  const related = syncsFor(name);
+  if (related.length) {
     html += `<div class="detail-section">
-      <h3>Sync (reacts to)</h3>
-      ${c.sync.map(s => `
-        <div class="sync-item" onclick="selectConcept('${s.trigger_concept}')">
-          when <span class="concept-link">${s.trigger_concept}</span>.${s.trigger_action}(${s.trigger_params.join(', ')})${s.trigger_result ? ' → ' + s.trigger_result : ''}
-          ${s.where_clauses && s.where_clauses.length ? '<br>&nbsp;&nbsp;where ' + s.where_clauses.join(', ') : ''}
-          <br>&nbsp;&nbsp;then ${s.invocations.map(i => i.action + '(' + i.params.join(', ') + ')').join(', ')}
-        </div>`).join('')}
+      <h3>Syncs</h3>
+      ${related.map(n => {
+        const s = SYNC_DATA[n];
+        return `
+        <div class="sync-item">
+          <strong>${n}</strong>
+          <br>when<br>&nbsp;&nbsp;${s.when.map(formatPattern).join('<br>&nbsp;&nbsp;')}
+          ${s.where ? `<br>where<br>&nbsp;&nbsp;${formatWhere(s.where)}` : ''}
+          <br>then<br>&nbsp;&nbsp;${s.then.map(formatPattern).join('<br>&nbsp;&nbsp;')}
+        </div>`;
+      }).join('')}
     </div>`;
   }
 
   // Sync chain (when an action is highlighted)
   if (highlightedAction) {
-    const syncs = SYNC_INDEX[highlightedAction] || [];
-    if (syncs.length > 0) {
+    const next = triggeredBy(highlightedAction);
+    if (next.length > 0) {
       html += `<div class="sync-chain">
         <h4>Sync chain: ${highlightedAction}</h4>
-        ${syncs.map(s => `
+        ${next.map(s => `
           <div class="sync-chain-item">
             <span class="arrow">→</span>
-            <span class="concept-link" onclick="selectConcept('${s.reactor}')">${s.reactor}</span>.${s.local_action}(${s.local_params.join(', ')})
+            <span class="concept-link" onclick="selectConcept('${s.concept}')">${s.concept}</span>.${s.action} (${s.sync})
           </div>`).join('')}
       </div>`;
 
-      // Trace deeper: do the local_actions themselves trigger further syncs?
-      const deeper = [];
-      for (const s of syncs) {
-        const nextKey = `${s.reactor}.${s.local_action}`;
-        const nextSyncs = SYNC_INDEX[nextKey] || [];
-        for (const ns of nextSyncs) {
-          deeper.push({ from: s.reactor, action: s.local_action, ...ns });
-        }
-      }
+      // Trace one step further: do the invoked actions trigger syncs themselves?
+      const deeper = next.flatMap(s =>
+        triggeredBy(`${s.concept}.${s.action}`).map(d => ({ from: s.concept, via: s.action, ...d })));
       if (deeper.length) {
         html += `<div class="sync-chain">
           <h4>Cascading syncs</h4>
           ${deeper.map(d => `
             <div class="sync-chain-item">
               <span class="arrow">→→</span>
-              ${d.from}.${d.action} triggers
-              <span class="concept-link" onclick="selectConcept('${d.reactor}')">${d.reactor}</span>.${d.local_action}
+              ${d.from}.${d.via} triggers
+              <span class="concept-link" onclick="selectConcept('${d.concept}')">${d.concept}</span>.${d.action} (${d.sync})
             </div>`).join('')}
         </div>`;
       }
@@ -735,7 +779,7 @@ function renderGraph() {
   const linkLabel = svg.append('g').selectAll('text')
     .data(edges.filter(d => d.type === 'sync')).enter().append('text')
     .attr('class', 'link-label')
-    .text('sync');
+    .text(d => d.syncName);
 
   const node = svg.append('g').selectAll('g')
     .data(nodes).enter().append('g')
@@ -882,15 +926,13 @@ function updateGraphHighlight() {
       if (selectedConcept === d.id) return '#58a6ff';
       // Highlight sync-connected concepts
       if (highlightedAction) {
-        const syncs = SYNC_INDEX[highlightedAction] || [];
-        if (syncs.some(s => s.reactor === d.id)) return '#3fb950';
+        if (triggeredBy(highlightedAction).some(s => s.concept === d.id)) return '#3fb950';
       }
       return '#58a6ff';
     })
     .attr('stroke-width', d => {
       if (highlightedAction) {
-        const syncs = SYNC_INDEX[highlightedAction] || [];
-        if (syncs.some(s => s.reactor === d.id)) return 3;
+        if (triggeredBy(highlightedAction).some(s => s.concept === d.id)) return 3;
       }
       return 2;
     });

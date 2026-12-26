@@ -19,7 +19,7 @@ def register_explorer_tools(mcp: FastMCP, workspace_root: str) -> None:
             "Generate an interactive HTML concept explorer for the current "
             "workspace. Returns a self-contained HTML page with a clickable "
             "concept graph (syncs as edges), per-concept state and entity "
-            "diagrams, and per-sync flow diagrams. Open the returned file "
+            "diagrams, and the syncs that mention each concept. Open the returned file "
             "path in a browser to explore."
         )
     )
@@ -35,7 +35,7 @@ def register_explorer_tools(mcp: FastMCP, workspace_root: str) -> None:
         out_path.write_text(html, encoding="utf-8")
 
         if open_browser:
-            webbrowser.open(f"file://{out_path}")
+            webbrowser.open(out_path.resolve().as_uri())
 
         return f"Explorer generated: {out_path}"
 

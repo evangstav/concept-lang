@@ -154,3 +154,13 @@ class TestGenerateExplorer:
         html = generate_explorer(Workspace())
         assert "<html" in html
         assert "No concepts" in html
+
+    def test_page_script_reads_the_current_payload(self):
+        """The page script must not read fields that only the v1 AST had.
+
+        One such read raises a TypeError while the page loads and leaves
+        the explorer blank.
+        """
+        html = generate_explorer(_tiny_workspace())
+        for stale in ("c.sync.", "a.params", "a.pre", "a.post", "reactor", "trigger_concept"):
+            assert stale not in html, f"explorer script still reads v1 field: {stale}"
