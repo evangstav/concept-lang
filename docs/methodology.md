@@ -24,7 +24,7 @@ the individual skills under `skills/`.
 The paper's central claim is that software becomes **legible** — readable,
 modifiable, and trustworthy under LLM-driven development — when you factor
 it into small independent concepts composed by explicit synchronization
-rules. `concept-lang` is a reference implementation of that idea at the
+rules. `concept-lang` applies that idea at the
 specification level: you write concepts and syncs as text files, and the
 plugin's tooling tells you whether they form a legible design.
 
@@ -87,8 +87,8 @@ while walking a workspace.
 
 This is the smallest working concept-lang workspace. It lives at
 `architecture-ide/tests/fixtures/mcp/clean/` and is exercised by the
-MCP tool integration tests, so the files below are guaranteed to stay
-correct.
+MCP tool integration tests, so the tests fail if those files stop
+validating.
 
 `concepts/Counter.concept`:
 
@@ -140,8 +140,8 @@ sync LogInc
 Two concepts, neither of which knows about the other. One sync that
 composes them: whenever `Counter/inc` fires, also invoke `Logger/write`
 with the new total. Adding a second log sink would be a new sync file;
-adding a reset action to `Counter` would be a new action case in
-`Counter.concept`. Neither change touches existing files.
+adding a reset action to `Counter` would change only `Counter.concept`,
+and `Logger` would not need to know.
 
 ## Where to go next
 
@@ -151,7 +151,7 @@ adding a reset action to `Counter` would be a new action case in
 | `build-sync` | `/concept-lang:build-sync <description>` | Generate a single `.sync` file that composes existing concepts. |
 | `review` | `/concept-lang:review [names]` | Validate the workspace and group findings by rule category and legibility property. |
 | `scaffold` | `/concept-lang:scaffold <source-dir>` | Extract draft concepts and syncs from an existing codebase into `proposed/`. |
-| `explore` | `/concept-lang:explore` | Render the workspace as an interactive HTML explorer with per-sync flow diagrams. |
+| `explore` | `/concept-lang:explore` | Render the workspace as an interactive HTML page, and draw a flow diagram for each sync in the chat. |
 
 ## Further reading
 
@@ -161,5 +161,6 @@ adding a reset action to `Counter` would be a new action case in
   Profile, Article, Web, JWT) and six syncs that wire them together.
 - The individual `skills/*/SKILL.md` files under `skills/` teach the
   specific invocation patterns and rule categories in depth.
-- `CHANGELOG.md` at the repo root documents the 0.2.0 paper-alignment
-  release.
+- [`design.md`](design.md) records the design decisions behind the 0.2.0
+  rewrite, with a table that maps paper sections to parts of the DSL.
+- [`CHANGELOG.md`](../CHANGELOG.md) lists the releases.

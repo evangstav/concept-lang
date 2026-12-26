@@ -7,7 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_No changes yet._
+### Fixed
+
+- The explorer page was blank. Its script still read fields from the v1
+  AST and raised a `TypeError` while loading. It now reads the current
+  payload, and graph edges show the sync name.
+- The plugin started the MCP server with `uv run --directory`, so the
+  default `.concepts` path and any relative path resolved inside the
+  plugin's own folder. It now uses `--project`, and relative paths
+  resolve from the directory the server is started in.
+- `get_interactive_explorer` opened an invalid file URL when the
+  workspace path was relative.
+- The `build-sync` skill taught braces around `when`, `where` and `then`,
+  which the parser rejects. It also described rule `S2` wrongly.
+- `mcp` is limited to versions below 2, which removed the FastMCP import
+  path that the server uses.
+
+### Known issues
+
+- `validate_app_spec` and `get_app_dependency_graph` read concept files
+  with the v1 parser, so they report current-format concepts as missing.
+
+### Removed
+
+- Internal planning notes. The design document is now
+  [`docs/design.md`](docs/design.md).
 
 ## [0.3.1] — 2026-04-11 — `.concepts/` convention
 

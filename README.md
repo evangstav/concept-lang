@@ -1,48 +1,21 @@
 # concept-lang
 
-A Claude Code plugin for designing software using [Daniel Jackson's concept
-design methodology](https://essenceofsoftware.com/), aligned with [Meng &
-Jackson, *What You See Is What It Does*, Onward! '25
-(arXiv:2508.14511)](https://arxiv.org/abs/2508.14511).
+concept-lang is a small specification language and a Claude Code plugin for
+developers who want to design an application as small independent parts, and to
+have the design checked, before or alongside writing the code.
 
-Build, review, scaffold, and explore **concepts** (independent units of
-state and behavior) and **syncs** (declarative rules that compose concepts
-into whole applications).
+It is based on [Daniel Jackson's concept design](https://essenceofsoftware.com/)
+and follows the notation in Meng & Jackson, *What You See Is What It Does: A
+Structural Pattern for Legible Software*, Onward! '25
+([arXiv:2508.14511](https://arxiv.org/abs/2508.14511)). The language, parser,
+validator and tools here are an independent project.
 
-## Install
+![The explorer page showing the example workspace: four concepts connected by three syncs](docs/explorer.png)
 
-```bash
-# Add the marketplace
-/plugin marketplace add evangstav/concept-lang
+## Example
 
-# Install the plugin
-/plugin install concept-lang
-```
-
-Or for local development:
-
-```bash
-claude --plugin-dir /path/to/concept-lang
-```
-
-## Skills
-
-| Skill | Command | Description |
-|-------|---------|-------------|
-| **build** | `/concept-lang:build <description>` | Generate a single `.concept` file from a natural-language description, iteratively validating until clean. |
-| **build-sync** | `/concept-lang:build-sync <description>` | Generate a single `.sync` file that composes existing concepts. Will not invent actions that do not exist. |
-| **review** | `/concept-lang:review [names]` | Validate the workspace and group findings by rule category (independence, completeness, sync) and the three legibility properties. |
-| **scaffold** | `/concept-lang:scaffold <source-dir>` | Extract draft concepts and syncs from an existing codebase into a `proposed/` directory for review. |
-| **explore** | `/concept-lang:explore` | Generate an interactive HTML explorer with a two-layer graph (concepts as nodes, syncs as labeled edges) and per-sync flow diagrams. |
-
-## What's a concept?
-
-A concept is a self-contained unit of software functionality with a purpose,
-typed state, named actions, and an operational principle. Concepts are
-**independent**: a concept's state, effects, and operational principle may
-only reference the concept itself.
-
-Example — a minimal counter:
+A **concept** describes one unit of behaviour: its purpose, its state, its
+actions, and a short scenario. It may not refer to any other concept.
 
 ```concept
 concept Counter
@@ -60,15 +33,8 @@ concept Counter
     after inc [ ] => [ total: 1 ]
 ```
 
-## What's a sync?
-
-A sync is a top-level `.sync` file that wires concepts together. It has a
-`when` clause (one or more action patterns that trigger the sync), an
-optional `where` clause (state queries and variable bindings), and a
-`then` clause (action invocations). Syncs are the *only* place where
-concepts meet.
-
-Example — log every counter increment:
+A **sync** connects concepts. It is the only place where two concepts meet.
+This one writes a log entry each time the counter goes up:
 
 ```sync
 sync LogInc
@@ -79,82 +45,121 @@ sync LogInc
     Logger/write: [ msg: ?total ] => [ ]
 ```
 
-Adding a second log sink is a new sync file. Adding a reset action to
-`Counter` is a new action case in `Counter.concept`. Neither change
-touches existing files.
-
-## Directory layout
-
-A concept-lang workspace is a directory containing `concepts/`, `syncs/`,
-and optionally `apps/`:
+The validator checks each concept and every reference between files. If the last
+line of the sync is `Logger/write: [ message: ?totl ] => [ ]`, it reports:
 
 ```
-my-workspace/
-  concepts/
-    Counter.concept
-    Logger.concept
-  syncs/
-    log_inc.sync
-  apps/                 (optional)
-    my_app.app
+line 6  S2  sync 'LogInc' then pattern 'Logger/write' references unknown field 'message' (declared fields: ['msg'])
+line 6  S3  sync 'LogInc' then clause references unbound variable '?totl' (bind it in `when` or in a `where` bind/state query)
 ```
 
-- One concept per `.concept` file. Filenames use PascalCase and match the
-  concept's declared name.
-- One sync per `.sync` file. Filenames use snake_case; the sync's declared
-  name inside the file uses PascalCase.
-- App specs (`.app` files) live in `apps/` and are still on the v1 format
-  pending a dedicated migration. The v2 MCP tooling continues to load them
-  through a bridge.
+These files are in `architecture-ide/tests/fixtures/mcp/clean/`. A larger
+example, `architecture-ide/tests/fixtures/realworld/`, has six concepts and six
+syncs based on the RealWorld case study in the paper.
 
-The plugin ships with two example workspaces under `architecture-ide/`:
+## Install
 
-- `architecture-ide/.concepts/` — the self-hosting architecture-ide
-  workspace (four concepts, three syncs, one app spec) laid out as
-  `.concepts/concepts/`, `.concepts/syncs/`, and `.concepts/apps/`.
-  Used as the canonical dogfood example and demonstrates the
-  recommended `.concepts/` hidden-directory convention introduced
-  in 0.3.1.
-- `architecture-ide/tests/fixtures/realworld/` — six concepts and six
-  syncs recreating the paper's canonical RealWorld case study.
+You need [Claude Code](https://code.claude.com/docs) and
+[uv](https://docs.astral.sh/uv/). uv installs the Python dependencies the first
+time the plugin starts. Python 3.10 or later is required.
 
-## Why this format?
+In a terminal:
 
-The paper argues that software becomes **legible** — readable, modifiable,
-and trustworthy under LLM-driven development — when you factor it into
-small independent concepts composed by explicit synchronization rules.
-This delivers three properties:
+```bash
+claude plugin marketplace add evangstav/concept-lang
+claude plugin install concept-lang@concept-lang-marketplace
+```
 
-- **Incrementality** — new features are delivered as new files, not edits.
-- **Integrity** — existing behavior cannot silently regress.
-- **Transparency** — every runtime action traces back through a causal flow.
+Or, inside Claude Code, use `/plugin marketplace add evangstav/concept-lang`
+and then `/plugin install concept-lang@concept-lang-marketplace`.
 
-Read the full primer at [`docs/methodology.md`](docs/methodology.md) or
-jump straight to the paper at
-[arXiv:2508.14511](https://arxiv.org/abs/2508.14511).
+To run it from a local clone instead:
 
-## Configuration
+```bash
+git clone https://github.com/evangstav/concept-lang.git
+claude --plugin-dir ./concept-lang
+```
 
-When installing, you'll be prompted for:
+## Usage
 
-- **concepts_dir** — path to your workspace root (the directory containing
-  `concepts/` and `syncs/`, e.g. `./my-workspace` or
-  `~/projects/my-project`). The plugin also honors `WORKSPACE_DIR` as an
-  alias for new installs.
+The plugin adds five commands to Claude Code:
 
-## MCP Server
+| Skill | Command | What it does |
+|-------|---------|--------------|
+| `build` | `/concept-lang:build <description>` | Writes one `.concept` file from a description, and validates it until there are no errors. |
+| `build-sync` | `/concept-lang:build-sync <description>` | Writes one `.sync` file that connects existing concepts. It stops if an action it needs does not exist. |
+| `review` | `/concept-lang:review [names]` | Validates the workspace, groups the findings, and suggests fixes. |
+| `scaffold` | `/concept-lang:scaffold <source-dir>` | Reads existing source code and drafts concepts and syncs in a `proposed/` folder for you to review. |
+| `explore` | `/concept-lang:explore` | Creates an HTML page with a graph of the workspace and diagrams for each concept. |
 
-The plugin runs a Model Context Protocol server (`concept-lang`) powered
-by a Python package in `architecture-ide/` and launched via `uv`. It
-exposes tools for reading, writing, validating, and visualizing both
-concepts and syncs. See `skills/*/SKILL.md` for the per-skill tool lists.
+By default, files are kept in a `.concepts/` folder in the directory where you
+start Claude Code:
 
-## Changelog
+```
+.concepts/
+  concepts/   one .concept file per concept, for example Counter.concept
+  syncs/      one .sync file per sync, for example log_inc.sync
+  apps/       optional .app files that list the concepts in an application
+```
 
-See [`CHANGELOG.md`](CHANGELOG.md) for release notes. The current release
-is **0.2.0 — paper alignment**, a breaking rewrite that migrates the DSL
-to match the Meng & Jackson 2025 paper.
+To use another folder, set the plugin option `concepts_dir` to the folder that
+contains `concepts/` and `syncs/`.
+
+The parser and validator are also a Python package. From a clone:
+
+```bash
+cd architecture-ide
+uv run python - <<'EOF'
+from pathlib import Path
+from concept_lang import load_workspace, validate_workspace
+
+workspace, problems = load_workspace(Path("tests/fixtures/mcp/with_error"))
+for d in problems + validate_workspace(workspace):
+    print(d.code, d.severity, d.message)
+EOF
+```
+
+This prints `C5 error concept 'Counter' has an empty purpose`.
+
+## How it works
+
+- **Parser.** Two [Lark](https://github.com/lark-parser/lark) grammars turn
+  `.concept` and `.sync` files into Pydantic models that keep line numbers.
+- **Validator.** 13 rules check the models. Rules C1 to C7 and C9 check that a
+  concept is independent and complete. Rules S1 to S5 check that a sync refers
+  to real actions and fields and that its variables are bound.
+- **MCP server.** A Python server exposes tools to read, write, validate,
+  compare and draw concepts and syncs. The write tools refuse a file that has
+  errors.
+- **Skills.** Markdown instructions in `skills/` tell Claude which tools to call
+  and in what order. The model writes the text; the validator, which is
+  ordinary code, decides whether it is accepted.
+
+The Python code is in `architecture-ide/`. See
+[`docs/methodology.md`](docs/methodology.md) for an introduction to the method,
+[`docs/design.md`](docs/design.md) for the design decisions, and
+[`CHANGELOG.md`](CHANGELOG.md) for releases. The current release is 0.3.1.
+
+## Limitations
+
+- It covers specifications only. It does not run syncs or generate application
+  code.
+- The validator checks structure and references. It does not check whether the
+  text describing an action is correct or matches your code.
+- `.app` files still use an older parser. They can be read and written, but
+  `validate_app_spec` and `get_app_dependency_graph` report concepts in the
+  current format as missing.
+- Rule C8, a planned warning for unused state, is not implemented.
+- The explorer page loads D3 and Mermaid from a CDN, so it needs a network
+  connection.
+
+## Tests
+
+```bash
+cd architecture-ide
+uv run pytest -q
+```
 
 ## License
 
-MIT
+MIT. See [`LICENSE`](LICENSE).
