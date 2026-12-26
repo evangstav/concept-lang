@@ -26,21 +26,18 @@ A 0.2.0 sync file has this shape (a SPARQL-like composition DSL):
 ```
 sync <SyncName>
 
-  when {
+  when
     <Concept>/<action>: [ <input_patterns> ] => [ <output_patterns> ]
     <Concept>/<action>: [ <input_patterns> ] => [ <output_patterns> ]
-  }
 
-  where {
+  where
     <Concept>: { ?<subject> <prop>: ?<obj> }
     bind (<expression> as ?<variable>)
-    optional { <Concept>: { ?<subject> <prop>: ?<obj> } }
-  }
+    optional <Concept>: { ?<subject> <prop>: ?<obj> }
 
-  then {
+  then
     <Concept>/<action>: [ <arg_name>: ?<var> ]
     <Concept>/<action>: [ <arg_name>: ?<var> ]
-  }
 ```
 
 The three sections compose in order:
@@ -49,7 +46,7 @@ The three sections compose in order:
 - **`where`** is optional. It filters the trigger and can introduce new bindings. Three sub-forms:
   - **State query**: `Concept: { ?subject prop: ?obj }` — reads the concept's state by joining on a subject variable. The subject variable MUST be bound earlier (in `when` or an earlier `where` clause), otherwise S4 fires.
   - **`bind (expr as ?var)`** — introduces a fresh variable derived from an expression (e.g., `bind (fresh_uuid() as ?profileId)`). Useful when a downstream action needs a new identifier.
-  - **`optional { ... }`** — wraps a state query whose absence is acceptable; variables it binds may or may not exist in `then`.
+  - **`optional Concept: { ... }`** — marks a state query whose absence is acceptable; variables it binds may or may not exist in `then`.
 - **`then`** lists the downstream actions to invoke. Each clause is a strict action invocation: `Concept/action: [ name1: ?var1 ; name2: ?var2 ]`. Unlike `when`, `then` patterns do NOT match extension fields — they must match the action's real input signature exactly, and every argument must be a variable that was bound by `when` or `where`.
 
 ### Pattern-extension semantics (the subtle part)
@@ -64,7 +61,7 @@ A useful way to think about it: `when` is a pattern match against observed event
 ### Validator rules
 
 - **S1**: every concept and action referenced in the sync must exist in the workspace. Misspellings or stale references are an error.
-- **S2**: every `then` pattern's inputs must come from actions/variables bound earlier in the sync — you can't reference a variable you haven't defined.
+- **S2**: every field name in a `then` pattern must exist in at least one case of the target action's declared signature. `when` patterns are not checked, because they may carry extension fields.
 - **S3**: every free variable in `then` must be bound by a `when` output pattern, a `when` input pattern, or a `where bind (...)` clause. Free variables in `then` are a hard error.
 - **S4**: every `where` state query that uses a subject variable must bind that subject earlier.
 - **S5**: a single-concept sync (every reference is to the same concept) is a warning — it's usually a sign the behavior belongs inside the concept itself, or that the sync is unnecessary.
@@ -87,8 +84,8 @@ Call `validate_sync` with the full source. Read the `diagnostics` list, fix any 
 Common errors and their fixes:
 
 - **S1 (unknown concept or action)** — the concept or action name does not exist. Recheck the `read_concept` output for the exact name. Do not invent.
-- **S2 (unbound variable in then)** — a variable on the `then` side was never bound. Either it's new (add a `where bind (...)` clause), or it should come from a `when` pattern capture.
-- **S3 (free variable in then)** — same family as S2. Every `?var` used in a `then` argument must have appeared earlier in `when` or `where`.
+- **S2 (unknown field in then)** — a field name on the `then` side is not in the target action's signature. Recheck the `read_concept` output and use the declared parameter name.
+- **S3 (free variable in then)** — every `?var` used in a `then` argument must have appeared earlier in `when` or `where`. If the value is new, add a `bind (...)` line under `where`.
 - **S4 (unbound state query subject)** — a `where` clause queries a concept's state using a variable that was never bound. Either bind it earlier or restructure the sync so the state query isn't needed.
 - **S5 (single-concept sync)** — all references are to one concept. Either this is the wrong shape (the behavior belongs inside the concept, not in a sync), or you missed a sibling concept's action. Ask the user.
 
@@ -105,4 +102,4 @@ Finally, call `get_workspace_graph` to show the user the updated two-layer graph
 - **Do not invent actions.** If the required action does not exist in any concept, stop and tell the user to run `/concept-lang:build` first. Inventing an action silently produces an S1 error and wastes the iteration.
 - **Do not modify any concept.** `build-sync` is read-only on concepts. If you find that an existing action has the wrong signature for the behavior, stop and tell the user — they need `/concept-lang:build` to evolve the concept.
 - **Do not use extension fields in `then`.** Only `when` patterns may carry gateway-observed fields beyond the concept's declared signature. A `then` pattern is a strict action call; every argument must match the real signature.
-- **Do not use the v1 single-line `when ... then` shorthand.** The 0.2.0 parser requires the multi-section `when { } where { } then { }` format shown above.
+- **Do not use the v1 single-line `when ... then` shorthand.** The parser requires the multi-section `when` / `where` / `then` format shown above, with no braces around a section.

@@ -10,7 +10,7 @@ If `$ARGUMENTS` is empty, review the whole workspace. If it lists specific conce
 
 ## Step 1: Structural review via `validate_workspace`
 
-Call `validate_workspace` with no arguments. The response JSON has a top-level `diagnostics` list, a `valid` boolean, and a `summary` block. The diagnostics list is your structural ground truth — every validator rule (`C1`–`C9`, `S1`–`S5`, `P0`) produces a diagnostic with a `code`, a `severity`, a `message`, a `file`, and optionally a `line` and `column`.
+Call `validate_workspace` with no arguments. The response JSON has a top-level `diagnostics` list, a `valid` boolean, a `concept_count`, and a `sync_count`. The diagnostics list is your structural ground truth — every validator rule (`C1`–`C9`, `S1`–`S5`, `P0`) produces a diagnostic with a `code`, a `severity`, a `message`, a `file`, and optionally a `line` and `column`.
 
 ### Handling missing line and column positions
 
@@ -138,7 +138,7 @@ If the user passed a comma-separated list of names in `$ARGUMENTS`:
 
 ## What NOT to do
 
-- Do not call the deprecated workspace-graph alias. Use `get_workspace_graph` — it is the canonical tool in 0.2.0.
+- Use `get_workspace_graph` for the workspace graph; the older alias was removed in 0.3.0.
 - Do not call any app-spec tool. The v1 app-spec format is out of scope for this skill; the 0.2.0 workspace is `concepts/` + `syncs/` only.
 - Do not invent new rule codes. If `validate_workspace` returns a `code` that is not in the category map above, render it under "Other" and point the user at `docs/methodology.md`.
 - Do not attempt to auto-fix anything. This skill is advisory — the user decides which fixes to apply by running `/concept-lang:build` for concept edits or `/concept-lang:build-sync` for sync edits.

@@ -10,10 +10,10 @@ The user wants to explore a concept-lang 0.2.0 workspace visually. Produce three
 
 Call `get_interactive_explorer`. This writes a self-contained HTML page to disk and returns the file path. Report the path to the user so they can open it. The explorer contains:
 
-- A **two-layer graph view**: concepts are nodes, composition rules are labeled edges between concepts. Clicking an edge opens the source of the corresponding `.sync` file in a side panel. Clicking a node opens the source of the corresponding `.concept` file.
+- A **two-layer graph view**: concepts are nodes, composition rules are labeled edges between concepts. Clicking a node opens a side panel with the concept's purpose, state, actions, and the composition rules that mention it.
 - **Per-concept state machine diagrams** (Mermaid `stateDiagram-v2`, one per concept)
 - **Per-concept entity diagrams** (Mermaid `classDiagram`, sets as classes, relations as associations, one per concept)
-- **Action-to-rule tracing**: clicking an action in a concept highlights every composition rule that triggers or is triggered by it.
+- **Action-to-rule tracing**: clicking an action in the side panel highlights the concepts it triggers and lists the composition rules involved.
 
 ## Step 2: Produce the workspace graph as inline Mermaid
 
@@ -66,7 +66,7 @@ End the output with:
 
 ## What NOT to do
 
-- Do not call the deprecated dependency-graph alias. Use `get_workspace_graph` instead — the old alias is scheduled for removal.
+- Use `get_workspace_graph` for the workspace graph; the older alias was removed in 0.3.0.
 - Do not list any app-spec tool in frontmatter.
 - Do not try to render the two-layer graph by hand — the HTML explorer and `get_workspace_graph` already do it, and duplicating the rendering logic in the skill body is a maintenance trap.
 - Do not modify any concept or composition rule file — `explore` is read-only.

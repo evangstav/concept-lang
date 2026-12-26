@@ -81,6 +81,10 @@ FORBIDDEN_PHRASES: list[tuple[str, str]] = [
         "v1 `post:` keyword — v2 uses hybrid natural-language bodies plus `effects:`.",
     ),
     (
+        r"(?m)^\s*(when|where|then)\s*\{",
+        "The sync grammar has no braces around a section, so this does not parse.",
+    ),
+    (
         r"SyncClause\.trigger_concept",
         "v1 internal wire format — the AST is now concept_lang.ast.SyncAST.",
     ),

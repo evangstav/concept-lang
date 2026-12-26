@@ -19,7 +19,7 @@ Call `scaffold_concepts(source_dir=<path>)`. The tool returns a JSON payload wit
 - `file_list` — the relative paths of those files
 - `concepts_dir` — the workspace path the authoritative `concepts/` directory lives at
 - `source_code` — a concatenated payload of the sampled files
-- `methodology` — a short methodology reminder block. **Treat it as a sanity check, not as the source of truth.** The tool's internal reminder block predates the 0.2.0 rewrite and may reference the v1 format. The authoritative format rules for this skill are the ones described below — derive the `.concept` and `.sync` shapes from the design principles in this document, not from the tool's embedded methodology string.
+- `methodology` — a short methodology reminder block. It shows the `.concept` and `.sync` file shapes. Use it for the file format, and the rest of this document for how to pick and split concepts.
 
 If the response contains an `error` field, stop and report it — the tool could not read the source directory.
 
