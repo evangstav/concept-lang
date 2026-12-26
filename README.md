@@ -138,7 +138,7 @@ This prints `C5 error concept 'Counter' has an empty purpose`.
 The Python code is in `architecture-ide/`. See
 [`docs/methodology.md`](docs/methodology.md) for an introduction to the method,
 [`docs/design.md`](docs/design.md) for the design decisions, and
-[`CHANGELOG.md`](CHANGELOG.md) for releases. The current release is 0.3.1.
+[`CHANGELOG.md`](CHANGELOG.md) for releases. The current release is 0.3.2.
 
 ## Limitations
 
