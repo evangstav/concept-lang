@@ -27,12 +27,12 @@ Only include the `(line <line>, col <col>)` suffix when both fields are present 
 Group every diagnostic into one of these five categories, and within each category sub-group by file so that a reviewer of a large workspace sees their problems clustered usefully.
 
 - **Independence** — rules that enforce "a concept is a self-contained story."
-  - `C1` unknown type in a state or action signature
+  - `C1` unknown type in a state declaration
   - `C4` inline sync section embedded inside a concept (syncs live in separate files in 0.2.0)
 - **Completeness** — rules that enforce "a concept is fully specified."
   - `C5` empty purpose
   - `C6` no actions declared
-  - `C7` action case issues (malformed signatures, missing success case)
+  - `C7` action with only error cases (missing success case)
   - `C9` no operational principle steps
 - **Action cross-references inside a concept** — rules that enforce "actions talk about their own concept's state and their own effects."
   - `C2` effect on a field that does not exist in the concept's state

@@ -75,11 +75,11 @@ When the user is satisfied, construct the full `.concept` source and call `valid
 
 Common errors and their fixes:
 
-- **C1 (unknown type)** — the state or an action signature references a type the parser doesn't know. Either it's a typo (e.g., `Sring`), or you wrote a concept name where a type parameter belongs (`User` instead of `[U]`). Fix: use the concept's type parameters (`concept Session [User]` means `User` is a bound type inside Session).
+- **C1 (unknown type)** — a state field references a type that is neither a primitive nor one of the concept's type parameters. Either it's a typo (e.g., `Sring`), or you wrote a concept name where a type parameter belongs (`User` instead of `[U]`). Fix: use the concept's type parameters (`concept Session [User]` means `User` is a bound type inside Session).
 - **C4 (inline sync section forbidden)** — you wrote an old-style inline sync block inside the concept. Delete it; the user should call `/concept-lang:build-sync` separately if the cross-concept behaviour matters.
 - **C5 (empty purpose)** — you skipped the purpose line or left it blank. Every concept must have a purpose.
 - **C6 (no actions)** — you wrote only state. A concept without actions is a data structure, not a concept. Ask the user what the concept is supposed to do.
-- **C7 (action case issues)** — an action case's input or output list is malformed, or the action has cases with inconsistent names. Every case block for the same action must share the same action name.
+- **C7 (only error cases)** — an action has no success case. Add at least one case whose output does not contain an `error` field.
 - **C9 (no operational principle)** — you skipped the `operational principle` section. Every concept needs at least one OP step.
 
 The loop is: write → `validate_concept` → read diagnostics → fix → `validate_concept` → commit.
