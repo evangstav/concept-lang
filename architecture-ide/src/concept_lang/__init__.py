@@ -1,5 +1,5 @@
 """
-concept-lang 0.3.0 public API.
+concept-lang public API.
 
 The v2 surface (AST, parser, loader, validator, diff, explorer, MCP
 server) is re-exported below.

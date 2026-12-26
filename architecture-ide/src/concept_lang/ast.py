@@ -1,11 +1,11 @@
 """
-New AST for concept-lang 0.2.0.
+AST for concept and sync files.
 
 This module defines the Pydantic data classes that the new parser
-(concept_lang.parse) produces. It lives alongside the v1 models
-(concept_lang.models) until P7 of the paper-alignment project.
+(concept_lang.parse) produces. The v1 models in concept_lang.models are separate and only
+back the `.app` tools.
 
-See docs/superpowers/specs/2026-04-10-paper-alignment-design.md §4.1.
+See docs/design.md §4.1.
 """
 
 from typing import Literal
@@ -194,8 +194,8 @@ class Workspace(BaseModel):
     A loaded collection of concepts and syncs — the central value that
     every MCP tool operates on.
 
-    Apps (from the existing `*.app` format) are deferred: they keep
-    using the v1 types until P4 migrates them.
+    App specs (`*.app` files) are not part of the workspace: they still
+    use the v1 types in `concept_lang.models`.
     """
     concepts: dict[str, "ConceptAST"] = {}
     syncs: dict[str, "SyncAST"] = {}

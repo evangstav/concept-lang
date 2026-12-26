@@ -14,10 +14,8 @@ class Diagnostic(BaseModel):
     rule reporting that a sync references a concept that does not exist
     anywhere in the workspace).
 
-    `line` and `column` are best-effort: the P1 parser does not yet attach
-    source positions to AST nodes, so most P2 diagnostics use
-    `line=None`/`column=None`. A follow-up plan will wire Lark's position
-    metadata through the transformers.
+    `line` and `column` are best-effort: they come from the AST node that
+    a rule flags, and are `None` when no position is available.
     """
 
     severity: Literal["error", "warning", "info"]

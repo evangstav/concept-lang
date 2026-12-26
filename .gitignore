@@ -1,4 +1,4 @@
-# Gas Town runtime (not part of plugin)
+# Local agent tooling (not part of plugin)
 .beads/
 .claude/
 state.json
@@ -19,5 +19,6 @@ architecture-ide/build/
 .idea/
 
 # Development artifacts
+concept-explorer.html
 architecture-ide/.claude/
 architecture-ide/.mcp.json

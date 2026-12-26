@@ -1,5 +1,5 @@
 """
-Directory-walking workspace loader for concept-lang 0.2.0.
+Directory-walking workspace loader.
 
 `load_workspace(root)` reads every `.concept` file under `root/concepts/`
 and every `.sync` file under `root/syncs/`, parses each into an AST,
@@ -23,8 +23,8 @@ Diagnostic code convention
   exception when available, otherwise ``None``.
 
 Note: `.app` files are *not* loaded. The app-spec parser lives in the
-untouched v1 module `concept_lang.app_parser` and will be migrated in
-P4. Including it here would couple P3 to the v1 data model.
+v1 module `concept_lang.app_parser`. Including it here would couple the
+loader to the v1 data model.
 """
 
 from pathlib import Path

@@ -1,8 +1,8 @@
 """
-New parser entry point for concept-lang 0.2.0.
+Parser entry point for `.concept` and `.sync` files.
 
-Lives alongside `concept_lang.parser` (v1) until P7. All functions
-here return AST nodes from `concept_lang.ast`, never from
+The v1 parser in `concept_lang.parser` is separate and only backs the
+`.app` tools. All functions here return AST nodes from `concept_lang.ast`, never from
 `concept_lang.models`.
 """
 

@@ -1,8 +1,19 @@
-# concept-lang paper alignment — design
+# concept-lang design: alignment with the paper
 
 **Date:** 2026-04-10
-**Status:** Draft (awaiting user review)
-**Target version:** `concept-lang` 0.2.0
+**Status:** Implemented in 0.2.0; the old code was removed in 0.3.0
+
+This is the design as written before the 0.2.0 rewrite, kept as a record of the
+decisions. The phase labels P1 to P7 used in code comments are defined in
+section 6.4. Where this document and the code differ, the code is right.
+Known differences:
+
+- Rule C8 and the app-spec rules A1 and A2 were not added to the new validator.
+- `Workspace` does not hold app specs. The `.app` tools still use the old parser.
+- The explorer page has no per-sync flow diagram and no overlay of rule violations.
+- The code generator was removed in 0.3.0.
+- The example workspace is at `architecture-ide/.concepts/`.
+
 **Source paper:** Eagon Meng & Daniel Jackson, *What You See Is What It Does: A Structural Pattern for Legible Software*, Onward! '25 (arXiv:2508.14511)
 
 ---
@@ -21,7 +32,7 @@ This spec defines a breaking rewrite of `concept-lang`'s language, parser, valid
 
 ## 2. Scope decisions
 
-The following decisions were made during brainstorming and are load-bearing for the rest of this document.
+The following decisions were made first and shape the rest of this document.
 
 | Decision | Choice | Rationale |
 |---|---|---|

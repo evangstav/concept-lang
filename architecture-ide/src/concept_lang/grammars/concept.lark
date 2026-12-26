@@ -1,6 +1,6 @@
 // concept-lang 0.2.0 — concept grammar (full P1: header, purpose, state,
 // actions with bodies and effects, operational principle)
-// See docs/superpowers/specs/2026-04-10-paper-alignment-design.md §3.1.
+// See docs/design.md §3.1.
 //
 // INVARIANT: section keywords ("purpose", "state", "actions", "operational",
 // "effects") MUST remain bare string literals in the rules below — never

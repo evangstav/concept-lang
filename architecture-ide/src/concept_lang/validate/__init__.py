@@ -5,7 +5,7 @@ Replaces the retired v1 `concept_lang.validator`, which was deleted in
 0.3.0. Consumes AST values produced by `concept_lang.parse` and emits
 `Diagnostic` records.
 
-Public API (grows across the tasks of the P2 plan):
+Public API:
     Diagnostic
     rule_c1_state_independence
     rule_c2_effects_independence

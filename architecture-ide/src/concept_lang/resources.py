@@ -1,4 +1,4 @@
-"""MCP resources for concept-lang 0.2.0."""
+"""MCP resources for concept-lang."""
 
 from __future__ import annotations
 

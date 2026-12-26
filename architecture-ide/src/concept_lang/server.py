@@ -1,4 +1,4 @@
-"""MCP server entry point for concept-lang 0.2.0."""
+"""MCP server entry point for concept-lang."""
 
 from __future__ import annotations
 
