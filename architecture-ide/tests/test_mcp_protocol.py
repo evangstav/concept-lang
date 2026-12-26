@@ -280,3 +280,15 @@ class TestPrompts:
         assert len(messages) >= 1
         text = messages[0].content.text
         assert "Counter, Logger" in text
+
+
+def test_plugin_launch_keeps_the_users_working_directory() -> None:
+    """``uv run --directory`` would change into the plugin folder.
+
+    Relative workspace paths, including the ``.concepts`` default, would
+    then point at the plugin's own example instead of the user's project.
+    """
+    config = json.loads((Path(__file__).parents[2] / ".mcp.json").read_text())
+    args = config["mcpServers"]["concept-lang"]["args"]
+    assert "--directory" not in args
+    assert "--project" in args
